@@ -84,7 +84,7 @@ float flashAlpha = 0;
 float eatRadius = 0;
 PVector angryOrigin = new PVector(0, 0);
 
-// Audio files (place these in your sketch's "data" folder)
+// Audio files
 SoundFile bgmSound;
 SoundFile hitSound;
 SoundFile bombSound;
