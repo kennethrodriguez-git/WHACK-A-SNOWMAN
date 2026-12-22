@@ -599,7 +599,7 @@ void drawBoard() {
     // Dark pixel hole interior
     fill(28, 38, 52);
     rect(p.x - holeRadius, p.y + 16, holeRadius * 2, 24);
-    rect(p.x - holeRadius + 8, p.y + 12, (holeRadius - 😎 * 2, 32);
+    rect(p.x - holeRadius + 8, p.y + 12, (holeRadius - 8 * 2, 32);
 
     // Clip so entity rises cleanly from inside the hole
     clip(p.x - holeRadius - 12, p.y - 135, (holeRadius + 12) * 2, 168);
