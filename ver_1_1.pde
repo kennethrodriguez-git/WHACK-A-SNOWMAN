@@ -1,17 +1,15 @@
 // Whack-a-Snowman (Retro Pixel Edition - Processing / Java Mode)
-// Features:
-// - Pixelized art style (snowmen, plain bombs, red-eyed angry snowmen, red bouncy hammer)
-// - Dynamic pop-up AND pop-down lifecycle for every hole
-// - Plain bomb with popping pixel explosion (3 bomb hits = Game Over)
-// - Angry red-eyed snowman: 1 hit triggers screen flash + eats the holes (Game Over)
-// - Snowman quota per level: must meet quota before time runs out to advance
+// Balanced Timing & Quotas:
+// - Level 1: 18 snowmen in 30s (smooth, gentle speed-up)
+// - Level 2: 22 snowmen in 30s + plain bombs (3 hits = Game Over)
+// - Level 3: 25 snowmen in 30s + bombs + angry red-eyed snowmen (1 hit = eats holes!)
 
 final int ROWS = 3;
 final int COLS = 3;
 final int TOTAL_HOLES = ROWS * COLS;
 final int HOLE_RADIUS = 56;
 final int LEVEL_DURATION = 30; // seconds per level
-final int PX = 4;              // Pixel block size for retro look
+final int PX = 4;              // Pixel block size
 
 // Entity types
 final int NONE = 0;
@@ -30,7 +28,7 @@ int gameState = STATE_MENU;
 int level = 1;
 int score = 0;
 int snowmenSmashed = 0;
-int levelQuota = 12;
+int levelQuota = 18;
 int bombsHit = 0;
 int timeLeft = LEVEL_DURATION;
 String endReason = "";
@@ -45,7 +43,7 @@ int[] stayDuration = new int[TOTAL_HOLES];     // how long it stays before going
 
 // Timers
 int lastSpawnTime = 0;
-int spawnDelay = 1000;
+int spawnDelay = 1250;
 int lastSecondTime = 0;
 
 // Red Bouncy Hammer physics
@@ -158,16 +156,16 @@ void startLevel(int lvl) {
   eatRadius = 0;
   particles.clear();
 
-  // Snowman quota per level
+  // Quotas matched to the 30-second timer; consistent smooth speed across levels
   if (lvl == 1) {
-    levelQuota = 12;
-    spawnDelay = 1050;
-  } else if (lvl == 2) {
-    levelQuota = 15;
-    spawnDelay = 920;
-  } else {
     levelQuota = 18;
-    spawnDelay = 820;
+    spawnDelay = 1250; // Starts comfortable
+  } else if (lvl == 2) {
+    levelQuota = 22;
+    spawnDelay = 1050; // Same smooth pace, more snowmen needed
+  } else {
+    levelQuota = 25;
+    spawnDelay = 950;  // Slightly busier board to hit quota with bombs & angry snowmen
   }
 
   for (int i = 0; i < TOTAL_HOLES; i++) {
@@ -182,14 +180,15 @@ void startLevel(int lvl) {
 void updateGameLogic() {
   int now = millis();
 
-  // 1-second timer & speed increase
+  // 1-second timer & gentle speed-up (never too fast)
   if (now - lastSecondTime >= 1000) {
     lastSecondTime = now;
     timeLeft--;
 
-    int minDelay = (level == 1) ? 450 : (level == 2) ? 400 : 350;
+    // Gently speed up only down to a readable, smooth floor
+    int minDelay = 820;
     if (spawnDelay > minDelay) {
-      spawnDelay -= 22;
+      spawnDelay -= 14;
     }
 
     if (timeLeft <= 0) {
@@ -209,11 +208,14 @@ void updateGameLogic() {
   if (now - lastSpawnTime >= spawnDelay) {
     lastSpawnTime = now;
     spawnEntity();
+    // Spawn a second entity occasionally in levels 2 & 3 so quotas are always reachable
+    if (level >= 2 && random(1) < 0.35) {
+      spawnEntity();
+    }
   }
 }
 
 void spawnEntity() {
-  // Collect empty holes
   ArrayList<Integer> empty = new ArrayList<Integer>();
   for (int i = 0; i < TOTAL_HOLES; i++) {
     if (holes[i] == NONE) empty.add(i);
@@ -226,17 +228,17 @@ void spawnEntity() {
   if (level == 1) {
     holes[idx] = SNOWMAN;
   } else if (level == 2) {
-    holes[idx] = (roll < 0.72) ? SNOWMAN : BOMB;
+    holes[idx] = (roll < 0.78) ? SNOWMAN : BOMB;
   } else {
     // Level 3: Normal, Bomb, and Angry Red-Eyed Snowman
-    if (roll < 0.56) holes[idx] = SNOWMAN;
-    else if (roll < 0.80) holes[idx] = BOMB;
+    if (roll < 0.65) holes[idx] = SNOWMAN;
+    else if (roll < 0.85) holes[idx] = BOMB;
     else holes[idx] = ANGRY_SNOWMAN;
   }
 
   holeState[idx] = 1; // rising
-  stayDuration[idx] = int(random(900, 1750)) - (level * 120);
-  if (stayDuration[idx] < 550) stayDuration[idx] = 550;
+  // Longer stay duration so they don't look glitchy
+  stayDuration[idx] = int(random(1800, 2400));
 }
 
 void updatePhysics() {
@@ -248,21 +250,21 @@ void updatePhysics() {
 
   int now = millis();
 
-  // Dynamic pop-up, stay, and pop-down lifecycle for each hole
+  // Smoother, non-glitchy pop-up, stay, and pop-down lifecycle
   for (int i = 0; i < TOTAL_HOLES; i++) {
-    if (holeState[i] == 1) { // Rising
-      popAnim[i] += 0.16;
+    if (holeState[i] == 1) { // Rising smoothly
+      popAnim[i] += 0.09;
       if (popAnim[i] >= 1.0) {
         popAnim[i] = 1.0;
         holeState[i] = 2; // Staying up
         stayTimer[i] = now;
       }
-    } else if (holeState[i] == 2) { // Staying up
+    } else if (holeState[i] == 2) { // Staying up clearly
       if (now - stayTimer[i] >= stayDuration[i]) {
         holeState[i] = 3; // Sinking back down
       }
-    } else if (holeState[i] == 3) { // Sinking down
-      popAnim[i] -= 0.14;
+    } else if (holeState[i] == 3) { // Sinking smoothly
+      popAnim[i] -= 0.08;
       if (popAnim[i] <= 0.0) {
         resetHole(i);
       }
@@ -287,7 +289,6 @@ void updateAngryAttack() {
   angryAttackTimer++;
   eatRadius += 16;
 
-  // Periodic red flash while it eats the board
   if (angryAttackTimer % 12 == 0) {
     flashAlpha = 180;
   }
@@ -299,12 +300,10 @@ void updateAngryAttack() {
 }
 
 void drawAngryHoleEater() {
-  // Expanding dark/red jaws eating the holes
   noStroke();
   fill(20, 0, 0, 220);
   ellipse(angryOrigin.x, angryOrigin.y, eatRadius * 2.2, eatRadius * 2.2);
 
-  // Giant angry red eyes staring at the player
   float eyeSize = min(eatRadius * 0.35, 90);
   fill(255, 15, 15);
   rect(angryOrigin.x - eyeSize * 1.4, angryOrigin.y - eyeSize * 0.6, eyeSize, eyeSize);
@@ -415,7 +414,6 @@ void handleMenuClick(float x, float y) {
     } else if (gameState == STATE_LEVEL_COMPLETE) {
       startLevel(level + 1);
     } else if (gameState == STATE_GAME_OVER) {
-      // Retry the current level
       startLevel(level);
     }
   }
@@ -449,9 +447,9 @@ void drawHUD() {
   textSize(13);
   fill(205, 225, 248);
   String hint = "";
-  if (level == 1) hint = "Reach the quota before time runs out! They pop up & duck back down.";
-  else if (level == 2) hint = "Avoid plain BOMBS (3 explosions = Game Over) & meet the quota!";
-  else hint = "Level 3: Avoid BOMBS & RED-EYED SNOWMEN (1 hit = eats the holes!).";
+  if (level == 1) hint = "Smash " + levelQuota + " snowmen before time runs out! Gentle speed-up.";
+  else if (level == 2) hint = "Smash " + levelQuota + " snowmen & avoid plain BOMBS (3 hits = Game Over).";
+  else hint = "Smash " + levelQuota + " snowmen! Avoid BOMBS & RED-EYED SNOWMEN (1 hit = KO).";
   text(hint, 36, 69);
 }
 
@@ -496,11 +494,10 @@ void drawBoard() {
 
 void drawPixelSnowman(float cx, float cy, boolean angry) {
   noStroke();
-  // Snap coordinates to pixel grid
   float x = round(cx);
   float y = round(cy);
 
-  // Lower body (pixel oval)
+  // Lower body
   fill(255);
   rect(x - 7*PX, y - 6*PX, 14*PX, 10*PX);
   rect(x - 5*PX, y - 8*PX, 10*PX, 14*PX);
@@ -564,7 +561,7 @@ void drawPixelBomb(float cx, float cy) {
   fill(255, 255, 90);
   rect(x + 6*PX, y - 17*PX, 1*PX, 1*PX);
 
-  // Plain black pixel bomb body (no TNT label)
+  // Plain black pixel bomb body
   fill(28, 30, 36);
   rect(x - 7*PX, y - 11*PX, 14*PX, 10*PX);
   rect(x - 5*PX, y - 13*PX, 10*PX, 14*PX);
@@ -614,7 +611,7 @@ void drawOverlay() {
 
   if (gameState == STATE_MENU) {
     title = "WHACK-A-SNOWMAN";
-    sub = "Pixel Edition • Dynamic Holes • Quotas • Angry Snowman";
+    sub = "Pixel Edition • Balanced Speed • Quotas • Angry Snowman";
     btnText = "START LEVEL 1";
   } else if (gameState == STATE_LEVEL_COMPLETE) {
     title = "LEVEL " + level + " CLEARED!";
@@ -667,7 +664,7 @@ class Particle {
   void update() {
     x += vx;
     y += vy;
-    vy += 0.25; // slight gravity
+    vy += 0.25;
     life--;
   }
 
