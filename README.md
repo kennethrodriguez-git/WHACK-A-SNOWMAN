@@ -126,15 +126,15 @@ If an audio file is missing or cannot be loaded, the game prints a message in th
 ## Screenshots
 ### Main Menu
 
-![Whack-a-Snowman main menu](screenshots/main-menu.png)
+![Whack-a-Snowman main menu](Screenshots/main-menu.png)
 
 ### Gameplay
 
-![Whack-a-Snowman gameplay](screenshots/gameplay.png)
+![Whack-a-Snowman gameplay](Screenshots/gameplay.png)
 
 ### Level 3
 
-![Whack-a-Snowman Level 3](screenshots/level-3.png)
+![Whack-a-Snowman Level 3](Screenshots/level-3.png)
 
 ## Troubleshooting
 
